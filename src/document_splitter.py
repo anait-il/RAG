@@ -60,7 +60,7 @@ class PythonSplitter():
         self.overlap_size = overlap_size
         self.separators = ["class", "def", 'if __name__ == "__main__"']
 
-    def split_documents(self, documents: List[Document]) -> None:
+    def split_documents(self, documents: List[Document]) -> List[Document]:
         container: List[Document] = []
 
         for code in documents:

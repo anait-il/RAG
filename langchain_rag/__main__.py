@@ -12,18 +12,9 @@ path = "vllm-0.10.1"
 model = AutoModelForCausalLM.from_pretrained(model_name,
                                              torch_dtype="auto",
                                              device_map="auto")
-tokenizer = AutoTokenizer.from_pretrained(model_name)
-
-hf_pipeline = pipeline("text-generation",
-                       model=model,
-                       tokenizer=tokenizer,
-                       max_new_tokens=10)
-llm = HuggingFacePipeline(pipeline=hf_pipeline)
-embidding_model = HuggingFaceEmbeddings(model_name=embedding_model_name,
-                                        model_kwargs={"device": "cpu"})
+embedding_model = HuggingFaceEmbeddings(embedding_model_name)
 
 def load_documents():
-    
     loader = DirectoryLoader(path,
                 glob=["**/*.txt", "**/*.md"],
                 show_progress=True,
@@ -45,7 +36,7 @@ def split_documents(docs):
 
 def index_chunks(chunks):
     texts = [doc.page_content for doc in chunks]
-    vectors = embidding_model.embed_documents(texts)
+    vectors = embedding_model.embed_documents(texts)
     client = chromadb.PersistentClient("./chromdb")
     collection = client.get_or_create_collection(name="data")
     collection.add(
@@ -67,7 +58,7 @@ def main():
 
     # retrieval
     query = "What HTTP endpoint is used to dynamically load a LoRA adapter in vLLM?"
-    embedding_query = embidding_model.embed_query(query)
+    embedding_query = embedding_model.embed_query(query)
     results = chroma_vectors.query(query_embeddings=[embedding_query],
                                    n_results = 5)
     context = "\n\n".join(doc[0] for doc in results["documents"])
@@ -84,9 +75,7 @@ Question:
 
 Answer:"""
 
-    # print(llm.invoke(prompt))
-    ids = results["ids"][0]
-    print(results)
+    print(model.invoke(prompt))
 
 
 if __name__ == "__main__":

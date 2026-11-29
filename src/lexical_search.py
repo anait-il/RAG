@@ -1,0 +1,62 @@
+from typing import List, Dict
+import re
+import math
+from .documents_loader import Document
+
+class BM25:
+
+    def __init__(self, corpus: List[Document]):
+        self.corpus: List[Document] = corpus
+        self.docs: List[str] = [doc.page_content for doc in self.corpus]
+
+    def get_scores(self, query: List[str], k=1, b=0.75) -> List[float]:
+
+        scores: List[float] = [] 
+        N: int = len(self.index)
+        avgdl = sum(len(doc) for doc in self.docs) / len(self.docs)
+
+        for doc_id, doc in enumerate(self.docs):
+
+            score = 0 
+            for term in query:  
+
+                score += self.idf(term, N) * self.tf(term, doc_id, k, b, avgdl)
+
+            scores.append(score)
+            print(f"get score {doc_id}")
+
+        return scores
+ 
+    def inverted_index(self) -> Dict[str, Dict[int, int]]:
+
+        tokens: List[List[str]] = [self.tokenizer(doc.page_content) for doc in self.corpus] 
+        index: Dict[str, Dict[int, int]] = {}
+
+        for doc_id, doc in enumerate(tokens):
+
+            for term in doc:
+
+                if term in index:
+                    if doc_id in index[term]:
+                        index[term][doc_id] += 1
+
+                    else:
+                        index[term].update({doc_id: 1})
+
+                else:
+                    index.update({term: {doc_id: 1}})
+
+        self.index: Dict[str, Dict[int, int]] = index
+
+    def tokenizer(self, text: str) -> List[str]:
+        pattern = re.compile(r"[a-zA-Z1-9]+")
+        return pattern.findall(text.lower())
+
+    def tf(self, term: str, doc_id: int, k: float, b: float, avgdl: float) -> float:
+        f = self.index[term][doc_id] if self.index.get(term, {}).get(doc_id) else 0 
+        return ((f*(k+1)) / (f + k *(1-b+b*(len(self.docs[doc_id])) / avgdl)))
+
+    def idf(self, term: str, N) -> float:
+        n: int = len(self.index[term]) if self.index.get(term) else 0
+        return (math.log((N - n + 0.5) / (n + 0.5)))
+

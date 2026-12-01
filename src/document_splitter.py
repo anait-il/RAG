@@ -1,5 +1,6 @@
 from typing import List, Dict, Any
 from langchain_core.documents import Document
+from data_models import MinimalSource
 
 
 class RecursiveTextSplitter():
@@ -10,8 +11,8 @@ class RecursiveTextSplitter():
         self.overlap_size: int = overlap_size
         self.separators: List[str] = ["\n\n", "\n", " "]
 
-    def split_documents(self, documents: List[Document]) -> None:
-        container: List[Document] = []
+    def split_documents(self, documents: List[Document]) -> List[MinimalSource]:
+        container: List[MinimalSource] = []
 
         for text in documents:
 
@@ -23,15 +24,15 @@ class RecursiveTextSplitter():
                       text: str,
                       sep: List[str], 
                       source: str,
-                      start_index: int = 0) -> Document:
+                      start_index: int = 0) -> List[MinimalSource]:
 
         if (len(text) <= self.chunk_size):
-            return [Document(page_content=text,
-                            metadata={"source": source,
-                                      "first_character_index": start_index,
-                                      "last_character_index":len(text)-1})]
+            return [MinimalSource(page_content=text,
+                             file_path=source,
+                             first_character_index=start_index,
+                             last_character_index=len(text)-1)]
 
-        chunks: List[Document] = []
+        chunks: List[MinimalSource] = []
         splits = text.split(sep[0])
 
         for split in splits:
@@ -44,10 +45,10 @@ class RecursiveTextSplitter():
             if len(split) > self.chunk_size:
                 chunks += self.text_splitter(split, sep[1:], source, start_index)
             else:
-                chunks.append(Document(page_content=split,
-                                       metadata={"source": source,
-                                                 "first_character_index": start_index,
-                                                 "last_character_index":end_index}))
+                chunks.append(MinimalSource(page_content=split,
+                                            file_path=source,
+                                            first_character_index=start_index,
+                                            last_character_index=end_index))
 
             start_index = end_index + 1
 
@@ -60,8 +61,8 @@ class PythonSplitter():
         self.overlap_size = overlap_size
         self.separators = ["class", "def", 'if __name__ == "__main__"']
 
-    def split_documents(self, documents: List[Document]) -> List[Document]:
-        container: List[Document] = []
+    def split_documents(self, documents: List[Document]) -> List[MinimalSource]:
+        container: List[MinimalSource] = []
 
         for code in documents:
 
@@ -72,13 +73,13 @@ class PythonSplitter():
     def code_splitter(self,
                         code: str,
                         sep: List[str], 
-                        source: str) -> Document:
+                        source: str) -> List[MinimalSource]:
 
         if (len(code) <= self.chunk_size):
-            return [Document(page_content=code,
-                             metadata={"source": source,
-                                        "first_character_index": 0,
-                                        "last_character_index":len(code)-1})]
+            return [MinimalSource(page_content=code,
+                                  file_path=source,
+                                  first_character_index=0,
+                                  last_character_index=len(code)-1)]
 
         chunks: List[int] = []
         if not chunks:
@@ -96,20 +97,20 @@ class PythonSplitter():
             if len(chunk) > self.chunk_size:
                 if len(sep) == 1:
                     start_index = end_index - self.chunk_size
-                    chunks.append(Document(page_content=code[start_index: end_index],
-                                           metadata={"source": source,
-                                                     "first_character_index": start_index,
-                                                     "last_character_index": end_index}))
+                    chunks.append(MinimalSource(page_content=code[start_index:end_index],
+                                                file_path=source,
+                                                first_character_index=start_index,
+                                                last_character_index=end_index))
                     end_index = start_index - 1
 
                 else:
                     chunks += self.code_splitter(chunk, sep[1:], source)
 
             else:
-                chunks.append(Document(page_content=chunk,
-                                      metadata={"source": source,
-                                                "first_character_index": start_index,
-                                                "last_character_index": end_index}))
+                chunks.append(MinimalSource(page_content=chunk,
+                                            file_path=source,
+                                            first_character_index=start_index,
+                                            last_character_index=end_index))
 
             end_index = start_index - 1
 

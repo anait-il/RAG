@@ -4,7 +4,32 @@ from .document_splitter import RecursiveTextSplitter, PythonSplitter
 from typing import List
 from .lexical_search import BM25
 import numpy as np
+import json
 import pprint
+from data_models import RagDataset, StudentSearchResults, MinimalSource, MinimalSearchResults
+
+
+class Engine():
+
+    def __init__(self) -> None:
+        ...
+
+    def load_rag_dataset(self, path: str) -> RagDataset:
+
+        with open(path) as f:
+            questions: Dict[str, List[Dict[str, str]]] = json.load(f)
+
+        return RagDataset(rag_questions=questions['rag_questions'])
+
+    def student_search_results(self, bm25, dataset: RagDataset) -> StudentSearchResults:
+        responses: List[List[MinimalSearchResults]]
+        for query in dataset.rag_questions:       
+            response: List[MinimalSearchResults] = self.retrieve(query)
+            responses.append(response)
+        return StudentSearchResults(search_results=)
+
+    def upload_results(self, results: StudentSearchResults) -> None:
+        ...
 
 
 def main():
@@ -26,16 +51,16 @@ def main():
     #add .py and .txt, .md in one list
     corpus: List[Document] = chunks+py_chunks
 
-    #Retrieval
-    # create bm25 object and index the corpus
+    #create bm25 object and index the corpus
     bm25 = BM25(corpus)
     bm25.inverted_index()
-    
-    # query the corpus
-    query = "does the fish purr like a cat?"
-    scores = bm25.get_scores(bm25.tokenizer(query), k=2, b=0.75) 
-    print(max(scores))
-    print(corpus[np.argmax(scores)])
+
+    # Creat engine and start the generation process of the answers
+    engine = Engine()
+    rag_dataset: RagDataset = engine.load_rag_dataset("data/datasets/UnansweredQuestions/dataset_docs_public.json") 
+    student_search_results = engine.student_search_results(bm25, rag_dataset)
+    engine.upload_results(student_search_results)
+
 
 if __name__ == "__main__":
     main()

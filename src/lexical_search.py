@@ -2,32 +2,32 @@ from typing import List, Dict
 import re
 import math
 from .documents_loader import Document
+from data_models import MinimalSource, MinimalSearchResults
+
 
 class BM25:
 
-    def __init__(self, corpus: List[Document]):
-        self.corpus: List[Document] = corpus
+    def __init__(self, corpus: List[MinimalSource]):
+        self.corpus: List[MinimalSource] = corpus
         self.docs: List[str] = [doc.page_content for doc in self.corpus]
 
-    def get_scores(self, query: List[str], k=1, b=0.75) -> List[float]:
+    def get_scores(self, query: List[str], k=1.2, b=0.75) -> List[float]:
 
         scores: List[float] = [] 
         N: int = len(self.index)
         avgdl = sum(len(doc) for doc in self.docs) / len(self.docs)
 
         for doc_id, doc in enumerate(self.docs):
-
             score = 0 
-            for term in query:  
 
+            for term in query:  
                 score += self.idf(term, N) * self.tf(term, doc_id, k, b, avgdl)
 
             scores.append(score)
-            print(f"get score {doc_id}")
 
         return scores
  
-    def inverted_index(self) -> Dict[str, Dict[int, int]]:
+    def inverted_index(self) -> None:
 
         tokens: List[List[str]] = [self.tokenizer(doc.page_content) for doc in self.corpus] 
         index: Dict[str, Dict[int, int]] = {}

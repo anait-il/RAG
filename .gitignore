@@ -10,6 +10,5 @@ wheels/
 vllm-0.10.1/
 chromadb
 
-
 # Virtual environments
 .venv

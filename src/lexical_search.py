@@ -1,6 +1,7 @@
 from typing import List, Dict
 import re
 import math
+import numpy as np
 from .documents_loader import Document
 from data_models import MinimalSource, MinimalSearchResults
 
@@ -24,8 +25,10 @@ class BM25:
                 score += self.idf(term, N) * self.tf(term, doc_id, k, b, avgdl)
 
             scores.append(score)
+        indices = np.argpartition(scores, -top_k)[-top_k:]
+        resoults: List[MinimalSource] = [self.corpus[i] for i in sorted(indices, reverse=True)]
 
-        return scores
+        return resoults ,scores
  
     def inverted_index(self) -> None:
 

@@ -5,6 +5,7 @@ from typing import List
 from .lexical_search import BM25
 import numpy as np
 import json
+from  pathlib import Path
 import pprint
 from data_models import RagDataset, StudentSearchResults, MinimalSource, MinimalSearchResults
 
@@ -21,15 +22,26 @@ class Engine():
 
         return RagDataset(rag_questions=questions['rag_questions'])
 
-    def student_search_results(self, bm25, dataset: RagDataset) -> StudentSearchResults:
-        responses: List[List[MinimalSearchResults]]
-        for query in dataset.rag_questions:       
-            response: List[MinimalSearchResults] = self.retrieve(query)
-            responses.append(response)
-        return StudentSearchResults(search_results=)
+    def student_search_results(self, bm25, dataset: RagDataset, top_k=10) -> StudentSearchResults:
 
-    def upload_results(self, results: StudentSearchResults) -> None:
-        ...
+        responses: List[MinimalSearchResults]
+        for query in dataset.rag_questions:
+            response: MinimalSearchResults = self.get_minimal_search_resultls(query, top_k)
+            responses.append(response)
+        return StudentSearchResults(search_results=responses,
+                                    k=top_k)
+    def get_minimal_search_results(self, bm25, query, top_k) -> MinimalSearchResults:
+     
+        resoults ,scores = bm25.get_scores(bm25.tokenizer(query['question']), top_k)
+        return MinimalSearchResults(question_id=query['question_id'],
+                                    question=query['question'],
+                                    retrieved_sources=resoutls)         
+
+    def upload_results(self, results: StudentSearchResults, path: str) -> None:
+        
+        output_path = Path(path)
+        json_data = results.model_dump_json(indent=4)
+        output_path.write_text(json_data)
 
 
 def main():
@@ -58,7 +70,7 @@ def main():
     # Creat engine and start the generation process of the answers
     engine = Engine()
     rag_dataset: RagDataset = engine.load_rag_dataset("data/datasets/UnansweredQuestions/dataset_docs_public.json") 
-    student_search_results = engine.student_search_results(bm25, rag_dataset)
+    student_search_results = engine.student_search_results(bm25, rag_dataset, 5)
     engine.upload_results(student_search_results)
 
 

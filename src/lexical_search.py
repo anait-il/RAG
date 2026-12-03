@@ -3,7 +3,7 @@ import re
 import math
 import numpy as np
 from .documents_loader import Document
-from data_models import MinimalSource, MinimalSearchResults
+from .data_models import MinimalSource, MinimalSearchResults
 
 
 class BM25:
@@ -12,11 +12,15 @@ class BM25:
         self.corpus: List[MinimalSource] = corpus
         self.docs: List[str] = [doc.page_content for doc in self.corpus]
 
-    def get_scores(self, query: List[str], k=1.2, b=0.75) -> List[float]:
-
+    def get_scores(self, query: List[str], top_k=5, k=1.2, b=0.75) -> List[float]:
+        
         scores: List[float] = [] 
         N: int = len(self.index)
-        avgdl = sum(len(doc) for doc in self.docs) / len(self.docs)
+        try:
+            avgdl = sum(len(doc) for doc in self.docs) / len(self.docs)
+        except ZeroDivisionError:
+            print(f"Error: The corpus is empty")
+            exit(1)
 
         for doc_id, doc in enumerate(self.docs):
             score = 0 

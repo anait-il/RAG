@@ -1,6 +1,6 @@
 from typing import List, Dict, Any
 from langchain_core.documents import Document
-from data_models import MinimalSource
+from .data_models import MinimalSource
 
 
 class RecursiveTextSplitter():
@@ -51,8 +51,23 @@ class RecursiveTextSplitter():
                                             last_character_index=end_index))
 
             start_index = end_index + 1
-
-        return chunks                
+        merged_chunks: List[MinimalSource] = []
+        start = 0
+        length: int = 0
+        for i, chunk in enumerate(chunks):
+            length += len(chunk.page_content)
+            if length > self.chunk_size:
+                length = 0
+                first_char = chunks[start].first_character_index   
+                end_char = chunks[i-1].last_character_index
+                content = " ".join([c.page_content for c in chunks[start:i]])
+                merged_chunks.append(MinimalSource(page_content=content,
+                                                   file_path=source,
+                                                   first_character_index=first_char,
+                                                   last_character_index=end_char))
+                start = i 
+        
+        return merged_chunks                
 
 
 class PythonSplitter():

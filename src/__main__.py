@@ -7,7 +7,7 @@ import numpy as np
 import json
 from  pathlib import Path
 import pprint
-from data_models import RagDataset, StudentSearchResults, MinimalSource, MinimalSearchResults
+from .data_models import RagDataset, StudentSearchResults, MinimalSource, MinimalSearchResults
 
 
 class Engine():
@@ -24,18 +24,18 @@ class Engine():
 
     def student_search_results(self, bm25, dataset: RagDataset, top_k=10) -> StudentSearchResults:
 
-        responses: List[MinimalSearchResults]
+        responses: List[MinimalSearchResults] = []
         for query in dataset.rag_questions:
-            response: MinimalSearchResults = self.get_minimal_search_resultls(query, top_k)
+            response: MinimalSearchResults = self.get_minimal_search_results(bm25, query, top_k)
             responses.append(response)
         return StudentSearchResults(search_results=responses,
                                     k=top_k)
     def get_minimal_search_results(self, bm25, query, top_k) -> MinimalSearchResults:
-     
-        resoults ,scores = bm25.get_scores(bm25.tokenizer(query['question']), top_k)
-        return MinimalSearchResults(question_id=query['question_id'],
-                                    question=query['question'],
-                                    retrieved_sources=resoutls)         
+
+        results ,scores = bm25.get_scores(bm25.tokenizer(query.question))
+        return MinimalSearchResults(question_id=query.question_id,
+                                    question=query.question,
+                                    retrieved_sources=results)         
 
     def upload_results(self, results: StudentSearchResults, path: str) -> None:
         
@@ -46,7 +46,7 @@ class Engine():
 
 def main():
 
-    path: str = "vllm-0.10.1"
+    path: str = "data/raw/vllm-0.10.1"
 
     #Load files
     doc_loader = DocumentLoader(path)
@@ -69,9 +69,9 @@ def main():
 
     # Creat engine and start the generation process of the answers
     engine = Engine()
-    rag_dataset: RagDataset = engine.load_rag_dataset("data/datasets/UnansweredQuestions/dataset_docs_public.json") 
+    rag_dataset: RagDataset = engine.load_rag_dataset("data/datasets/public/UnansweredQuestions/dataset_docs_public.json")
     student_search_results = engine.student_search_results(bm25, rag_dataset, 5)
-    engine.upload_results(student_search_results)
+    engine.upload_results(student_search_results, "data/output/search_results.json")
 
 
 if __name__ == "__main__":

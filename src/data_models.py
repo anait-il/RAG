@@ -1,13 +1,14 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
+from typing import Annotated
 import uuid
 from typing import List
 
 
 class MinimalSource(BaseModel):
 
-    model_config = configDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid")
 
-    page_content: str
+    page_content: Annotated[str, Field(exclude=True)]
     file_path: str
     first_character_index: int
     last_character_index: int

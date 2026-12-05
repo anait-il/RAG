@@ -25,48 +25,63 @@ class RecursiveTextSplitter():
                       sep: List[str], 
                       source: str,
                       start_index: int = 0) -> List[MinimalSource]:
+        chunks = []
 
-        if (len(text) <= self.chunk_size):
-            return [MinimalSource(page_content=text,
-                             file_path=source,
-                             first_character_index=start_index,
-                             last_character_index=len(text)-1)]
-
-        chunks: List[MinimalSource] = []
-        splits = text.split(sep[0])
-
-        for split in splits:
-
-            if not split:
-                continue
-
-            split = split + sep[0]
-            end_index = len(split) - 1
-            if len(split) > self.chunk_size:
-                chunks += self.text_splitter(split, sep[1:], source, start_index)
-            else:
-                chunks.append(MinimalSource(page_content=split,
+        # fixed size 
+        index: int = -1
+        for i in range(len(text)):
+            index += 1
+            if index == self.chunk_size or (i+1 == len(text)):
+                chunks.append(MinimalSource(page_content=text[i-index: i],
                                             file_path=source,
-                                            first_character_index=start_index,
-                                            last_character_index=end_index))
+                                            first_character_index=i-index,
+                                            last_character_index=i))
+                index = 0
+        return chunks
 
-            start_index = end_index + 1
-        merged_chunks: List[MinimalSource] = []
-        start = 0
-        length: int = 0
-        for i, chunk in enumerate(chunks):
-            length += len(chunk.page_content)
-            if length > self.chunk_size:
-                length = 0
-                first_char = chunks[start].first_character_index   
-                end_char = chunks[i-1].last_character_index
-                content = " ".join([c.page_content for c in chunks[start:i]])
-                merged_chunks.append(MinimalSource(page_content=content,
-                                                   file_path=source,
-                                                   first_character_index=first_char,
-                                                   last_character_index=end_char))
-                start = i 
-        
+#        if (len(text) <= self.chunk_size):
+#            return [MinimalSource(page_content=text,
+#                             file_path=source,
+#                             first_character_index=start_index,
+#                             last_character_index=len(text)-1)]
+#
+#        chunks: List[MinimalSource] = []
+#        splits = text.split(sep[0])
+#
+#        for split in splits:
+#
+#            if not split:
+#                continue
+#
+#            split = split + sep[0]
+#            end_index = len(split) - 1
+#            if len(split) > self.chunk_size:
+#                chunks += self.text_splitter(split, sep[1:], source, start_index)
+#            else:
+#                chunks.append(MinimalSource(page_content=split,
+#                                            file_path=source,
+#                                            first_character_index=start_index,
+#                                            last_character_index=end_index))
+#
+#            start_index = end_index + 1
+#
+#        # merge chunks
+#        merged_chunks: List[MinimalSource] = []
+#        start = 0
+#        length: int = 0
+#        for i, chunk in enumerate(chunks):
+#            length += len(chunk.page_content)
+#            if length > self.chunk_size:
+#                length = 0
+#                first_char = chunks[start].first_character_index   
+#                end_char = chunks[i-1].last_character_index
+#                content = " ".join([c.page_content for c in chunks[start:i]])
+#                merged_chunks.append(MinimalSource(page_content=content,
+#                                                   file_path=source,
+#                                                   first_character_index=first_char,
+#                                                   last_character_index=end_char))
+#                start = i 
+#        
         return merged_chunks                
 
 

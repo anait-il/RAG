@@ -1,0 +1,55 @@
+from typing import List
+from .lexical_search import BM25
+import numpy as np
+import json
+from  pathlib import Path
+import pprint
+from .data_models import RagDataset, StudentSearchResults, MinimalSource, MinimalSearchResults
+from rank_bm25 import BM25Okapi
+
+
+class Engine():
+
+    def __init__(self, corpus, minimalsource) -> None:
+        self.corpus = corpus
+        self.minimalsource = minimalsource
+
+    def load_rag_dataset(self, path: str) -> RagDataset:
+
+        with open(path) as f:
+            questions: Dict[str, List[Dict[str, str]]] = json.load(f)
+
+        if not questions:
+            print(f"Error: The datasets is empty, please provide data to be loaded!")
+            exit(1)
+
+        return RagDataset(rag_questions=questions['rag_questions'])
+
+    def student_search_results(self, bm25, dataset: RagDataset, top_k: int) -> StudentSearchResults:
+
+        responses: List[MinimalSearchResults] = []
+        self.tokenized_corpus = [bm25.tokenizer(doc) for doc in self.corpus]
+        for query in dataset.rag_questions:
+            response: MinimalSearchResults = self.get_minimal_search_results(bm25.tokenizer(query.question), query, top_k)            
+            responses.append(response)
+        return StudentSearchResults(search_results=responses, k=top_k)
+
+    def get_minimal_search_results(self, tokenized_query, query, top_k: int) -> MinimalSearchResults:
+
+        #results ,scores = bm25.get_scores(bm25.tokenizer(query.question), top_k)
+        bm25 = BM25Okapi(self.tokenized_corpus)
+        scores = bm25.get_scores(tokenized_query)
+        results = np.argpartition(scores, -top_k)[-top_k:]
+        results = [self.minimalsource[i] for i in sorted(results, reverse=True)]
+        return MinimalSearchResults(question_id=query.question_id,
+                                    question=query.question,
+                                    retrieved_sources=results)         
+
+    def upload_results(self, results: StudentSearchResults, path: str) -> None:
+        
+        output_path = Path(path)
+        json_data = results.model_dump_json(indent=4)
+        output_path.write_text(json_data)
+
+
+

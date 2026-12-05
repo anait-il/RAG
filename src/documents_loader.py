@@ -35,7 +35,7 @@ class DocumentLoader():
 
             with open(file) as f:
                 content.append(Document(page_content=f.read(),
-                                        metadata={"source": os.path.abspath(f.name)}))
+                                    metadata={"source": os.path.relpath(f.name)}))
 
 
         return content

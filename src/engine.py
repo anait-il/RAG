@@ -21,8 +21,8 @@ class Engine():
         if not questions:
             print(f"Error: The datasets is empty, please provide Questions to be loaded!")
             exit(1)
-        question = questions['rag_questions'][0]
-        return RagDataset(rag_questions=[question])
+
+        return RagDataset(rag_questions=questions['rag_questions'])
 
     def student_search_results(self, dataset: RagDataset, top_k: int) -> StudentSearchResults:
 
@@ -35,14 +35,14 @@ class Engine():
 
     def get_minimal_search_results(self, tokenized_query, query, top_k: int) -> MinimalSearchResults:
 
-        results ,scores = self.bm25.get_scores(self.bm25.tokenizer(query.question), top_k, 2, 0.10)
+        results: List[MinimalSource] = self.bm25.get_scores(self.bm25.tokenizer(query.question), top_k, 1.9, 0.0)
         #bm25 = BM25Okapi(self.tokenized_corpus)
         #scores = bm25.get_scores(tokenized_query)
         #results = np.argpartition(scores, -top_k)[-top_k:]
         #results = [self.minimalsource[i] for i in sorted(results, reverse=True)]
         return MinimalSearchResults(question_id=query.question_id,
                                     question=query.question,
-                                    retrieved_sources=results)         
+                                    retrieved_sources=results)
 
     def upload_results(self, results: StudentSearchResults, path: str) -> None:
         

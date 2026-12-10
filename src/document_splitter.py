@@ -112,9 +112,8 @@ class PythonSplitter():
                                   first_character_index=0,
                                   last_character_index=len(code)-1)]
 
-        chunks: List[int] = []
-        if not chunks:
-            end_index = len(code) - 1
+        chunks: List[MinimalSource] = []
+        end_index = len(code) - 1
 
         while end_index > 0:
             start_index = code[:end_index].rfind(sep[0])

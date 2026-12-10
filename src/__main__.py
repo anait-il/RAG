@@ -37,7 +37,7 @@ def main():
 
     # Creat engine and start the generation process of the answers
     engine = Engine(corpus, bm25)
-    rag_dataset: RagDataset = engine.load_rag_questions("data/datasets/public/UnansweredQuestions/dataset_docs_public.json")
+    rag_dataset: RagDataset = engine.load_rag_questions("data/datasets/public/UnansweredQuestions/dataset_code_public.json")
     student_search_results = engine.student_search_results(rag_dataset, 10)
     engine.upload_results(student_search_results, "data/output/search_results.json")
 

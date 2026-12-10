@@ -15,7 +15,7 @@ class BM25:
 
     def get_scores(self, query: List[str], top_k=5, k=1.2, b=0.75) -> List[float]:
         
-        scores: List[float] = [] 
+        scores: List[Tuple[float, int]] = [] 
         N: int = len(self.index)
         try:
             avgdl = sum(len(doc) for doc in self.docs) / len(self.docs)
@@ -33,14 +33,13 @@ class BM25:
                     print(f"\nZeroDevisionError: {e}")
                     exit(1)
 
-            scores.append(score)
-        indices = np.argpartition(scores, -top_k)[-top_k:]
-        scores = np.partition(scores, -top_k)[-top_k]
-        indices = sorted(indices, key=lambda i:)
-        results: List[MinimalSource] = [self.corpus[i] for i in range(len(scores)) if ]
-        results = sorted(results, key=lambda d: )
+            scores.append((score, doc_id))
 
-        return results ,scores
+        top_k_indices: int = np.argpartition([s[0] for s in scores], -top_k)[-top_k:]       
+        top_k_scores: List[Tuple[float, int]] = [scores[i] for i in top_k_indices]
+        results: Tuple[float, int] = sorted(top_k_scores, reverse=True)
+
+        return [self.corpus[i] for _, i in results]
 
     def inverted_index(self) -> None:
 
@@ -64,7 +63,7 @@ class BM25:
         self.index: Dict[str, Dict[int, int]] = index
 
     def tokenizer(self, text: str) -> List[str]:
-        pattern = re.compile(r"[a-zA-Z0-9]+")
+        pattern = re.compile(r"[a-z0-9]+")
         return pattern.findall(text.lower())
 
     def tf(self, term: str, doc_id: int, k: float, b: float, avgdl: float) -> float:

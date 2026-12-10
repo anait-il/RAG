@@ -1,7 +1,7 @@
 from typing import List, Dict, Any
 from langchain_core.documents import Document
 from .data_models import MinimalSource
-
+from tqdm import tqdm
 
 class RecursiveTextSplitter():
     def __init__(self,
@@ -15,7 +15,6 @@ class RecursiveTextSplitter():
         container: List[MinimalSource] = []
 
         for text in documents:
-
             container.extend(self.text_splitter(text.page_content, self.separators, text.metadata["source"]))
 
         return container
@@ -28,6 +27,7 @@ class RecursiveTextSplitter():
         chunks = []
 
         # fixed size 
+
         index: int = -1
         for i in range(len(text)):
             index += 1
@@ -37,7 +37,8 @@ class RecursiveTextSplitter():
                                             first_character_index=i-index,
                                             last_character_index=i))
                 index = 0
-        return chunks
+
+       return chunks
 
 #        if (len(text) <= self.chunk_size):
 #            return [MinimalSource(page_content=text,
@@ -80,11 +81,9 @@ class RecursiveTextSplitter():
 #                                                   file_path=source,
 #                                                   first_character_index=first_char,
 #                                                   last_character_index=end_char))
-#                start = i 
-#                
+#                start = i class PythonSplitter():
 
 
-class PythonSplitter():
     def __init__(self, chunk_size=2000, overlap_size=100) -> None:
         self.chunk_size = chunk_size
         self.overlap_size = overlap_size
@@ -103,7 +102,7 @@ class PythonSplitter():
             print(len(i.page_content) - 1  == i.last_character_index - i.first_character_index)
 
         return container
-    
+   
     def code_splitter(self,
                         code: str,
                         sep: List[str], 
@@ -138,7 +137,6 @@ class PythonSplitter():
             pos = code.rfind(sep[0], 0, end_index)
             start_index = pos if pos != -1 else 0
             chunk = code[start_index:end_index+1] 
-
             if len(chunk) > self.chunk_size:
                 if len(sep) == 1:
                     start_index = end_index - self.chunk_size
@@ -200,3 +198,4 @@ class PythonSplitter():
                                                last_character_index=end_char))
 
         return merged_chunks
+

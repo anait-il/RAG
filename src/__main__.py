@@ -19,7 +19,6 @@ def main():
     #Load files
     doc_loader = DocumentLoader(corpus_path)
     documents: List[Document] = doc_loader.load()
-
     #chunking txt and md files
     text_splitter = RecursiveTextSplitter()
     chunks = text_splitter.split_documents(documents["txt"]+documents["md"])
@@ -29,9 +28,7 @@ def main():
     py_chunks = py_splitter.split_documents(documents["py"])
 
     #add .py and .txt, .md in one list
-    corpus: List[MinimalSource] = chunks
-
-    #create bm25 object and index the corpus
+    corpus: List[MinimalSource] = chunks    #create bm25 object and index the corpus
     bm25 = BM25(corpus)
     bm25.inverted_index()
 

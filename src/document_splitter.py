@@ -87,6 +87,7 @@ class RecursiveTextSplitter():
 
 
 class PythonSplitter():
+
     def __init__(self, chunk_size=2000, overlap_size=100) -> None:
         self.chunk_size = chunk_size
         self.overlap_size = overlap_size
@@ -99,8 +100,11 @@ class PythonSplitter():
 
             container.extend(self.code_splitter(code.page_content, self.separators, code.metadata["source"]))
 
-        return container[::-1]
-    
+        #for i in container[::-1]:
+        #    print(i.page_content)
+        #    print("-"* 100)
+        return container
+
     def code_splitter(self,
                         code: str,
                         sep: List[str], 
@@ -144,4 +148,30 @@ class PythonSplitter():
 
             end_index = start_index - 1
 
-        return chunks
+        # merge chunks
+        print("-" * 80)
+        new_chunk: str = ""
+        merged_chunks: List[MinimalSource] = []
+        first_char = 0
+        for chunk in chunks:
+            if len(chunk.page_content) + len(new_chunk) <= self.chunk_size:
+                new_chunk += chunk.page_content
+                end_char = chunk.last_character_index
+                print(f"the first cond -> {first_char}, {end_char}, {len(chunk.page_content)+len(new_chunk)}")
+
+            elif not new_chunk:
+                merged_chunks.append(chunk)
+                print(f"without merge -> {first_char}, {end_char}")
+                first_char = chunk.last_character_index + 1
+                new_chunk = ""
+
+            else:
+                print(f"with merge -> {first_char}, {end_char}")
+                merged_chunks.append(MinimalSource(page_content=new_chunk,
+                                                   file_path=source,
+                                                   first_character_index=first_char,
+                                                   last_character_index=end_char))
+                first_char = end_char + 1 
+                new_chunk = ""
+ 
+        return merged_chunks

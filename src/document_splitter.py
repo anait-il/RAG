@@ -98,7 +98,9 @@ class PythonSplitter():
 
         for code in tqdm(documents, desc="Loading code files...", unit="code"):
 
-            container.extend(self.code_splitter(code.page_content, self.separators, code.metadata["source"]))
+            container.extend(self.merge_chunks(self.code_splitter(code.page_content,
+                                                  self.separators,
+                                                  code.metadata["source"]), code.metadata["source"]))
 
         #for i in container[::-1]:
         #    print(i.page_content)
@@ -108,70 +110,70 @@ class PythonSplitter():
     def code_splitter(self,
                         code: str,
                         sep: List[str], 
-                        source: str) -> List[MinimalSource]:
+                        source: str,
+                        offset: int=0) -> List[MinimalSource]:
 
         if (len(code) <= self.chunk_size):
             return [MinimalSource(page_content=code,
                                   file_path=source,
                                   first_character_index=0,
-                                  last_character_index=len(code)-1)]
+                                  last_character_index=(len(code)-1)+offset]
 
         chunks: List[MinimalSource] = []
         end_index = len(code) - 1
 
         while end_index > 0:
-            start_index = code[:end_index].rfind(sep[0])
+
+            start_index = code[:end_index+1].rfind(sep[0])
             if start_index == -1:
                 start_index = 0
 
-            chunk = code[start_index: end_index]
-            if not chunk:
-                break
+            chunk = code[start_index:end_index+1]
 
             if len(chunk) > self.chunk_size:
                 if len(sep) == 1:
                     start_index = end_index - self.chunk_size
-                    chunks.append(MinimalSource(page_content=code[start_index:end_index],
+                    chunks.append(MinimalSource(page_content=code[start_index:end_index+1],
                                                 file_path=source,
-                                                first_character_index=start_index,
-                                                last_character_index=end_index))
+                                                first_character_index=start_index+offset,
+                                                last_character_index=end_index+offset))
                     end_index = start_index - 1
-
                 else:
-                    chunks += self.code_splitter(chunk, sep[1:], source)
+                    chunks += self.code_splitter(chunk, sep[1:], source, end_index)
+                    end_index = start_index - 1
 
             else:
                 chunks.append(MinimalSource(page_content=chunk,
                                             file_path=source,
-                                            first_character_index=start_index,
-                                            last_character_index=end_index))
+                                            first_character_index=start_index+offset,
+                                            last_character_index=end_index+offset))
 
-            end_index = start_index - 1
+                end_index = start_index - 1
 
-        # merge chunks
-        print("-" * 80)
-        new_chunk: str = ""
-        merged_chunks: List[MinimalSource] = []
+        return chunks[::-1]
+
+    def merge_chunks(self, chunks: List[MinimalSource], source: str) -> List[MinimalSource]:
+
         first_char = 0
+        end_char = None
+        new_chunk = ""
+        merged_chunks = []
+
         for chunk in chunks:
-            if len(chunk.page_content) + len(new_chunk) <= self.chunk_size:
+            if len(new_chunk) + len(chunk.page_content) <= self.chunk_size:
                 new_chunk += chunk.page_content
                 end_char = chunk.last_character_index
-                print(f"the first cond -> {first_char}, {end_char}, {len(chunk.page_content)+len(new_chunk)}")
 
             elif not new_chunk:
                 merged_chunks.append(chunk)
-                print(f"without merge -> {first_char}, {end_char}")
                 first_char = chunk.last_character_index + 1
-                new_chunk = ""
 
             else:
-                print(f"with merge -> {first_char}, {end_char}")
                 merged_chunks.append(MinimalSource(page_content=new_chunk,
                                                    file_path=source,
                                                    first_character_index=first_char,
                                                    last_character_index=end_char))
-                first_char = end_char + 1 
-                new_chunk = ""
- 
+                first_char = end_char + 1
+
         return merged_chunks
+

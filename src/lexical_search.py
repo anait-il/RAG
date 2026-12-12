@@ -73,3 +73,6 @@ class BM25:
     def idf(self, term: str, N) -> float:
         n: int = len(self.index[term]) if self.index.get(term) else 0
         return (math.log((N - n + 0.5) / (n + 0.5)))
+
+
+

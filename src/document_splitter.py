@@ -99,7 +99,7 @@ class PythonSplitter():
 
         for code in tqdm(documents, desc="Loading code files...", unit="code"):
 
-            container.extend(self.merge_chunks(self.split_code(code.page_content,
+            container.extend(self.merge_chunks(self.code_splitter(code.page_content,
                                                                self.separators,
                                                                code.metadata["source"],
                                                                0),
@@ -107,103 +107,55 @@ class PythonSplitter():
       
         return container
 
-   # def code_splitter(self,
-   #                     code: str,
-   #                     sep: List[str], 
-   #                     source: str,
-   #                     offset: int=0) -> List[MinimalSource]:
+    def code_splitter(self,
+                        code: str,
+                        sep: List[str], 
+                        source: str,
+                        offset: int=0) -> List[MinimalSource]:
 
-   #     if len(code) <= self.chunk_size: # the file is already smaller than the chunk size
-   #         return [MinimalSource(page_content=code,
-   #                               file_path=source,
-   #                               first_character_index=offset,
-   #                               last_character_index=offset + len(code)-1)]
-
-   #     chunks: List[MinimalSource] = []
-
-   #     if not sep: # there is no separator left
-   #         for i in range(0, len(code)+1, self.chunk_size):
-   #             chunk = code[i:i + self.chunk_size]
-   #             chunks.append(MinimalSource(page_content=chunk,
-   #                                         file_path=source,
-   #                                         first_character_index=i,
-   #                                         last_character_index=i + self.chunk_size)) 
-   #             if i + self.chunk_size >= len(code):
-   #                 break
-   #         return chunks
-
-   #     end_index = len(code) - 1
-
-   #     while end_index >= 0: # normal case
-
-   #         pos = code[:end_index+1].rfind(sep[0])
-   #         start_index = pos if pos != -1 else 0
-   #         chunk = code[start_index:end_index+1]
-
-   #         if len(chunk) > self.chunk_size:
- 
-   #             chunks += self.code_splitter(chunk, sep[1:], source, start_index + offset)
-   #             end_index = start_index - 1
-
-   #         else:
-   #             chunks.append(MinimalSource(page_content=chunk,
-   #                                         file_path=source,
-   #                                         first_character_index=start_index+offset,
-   #                                         last_character_index=end_index+offset))
-
-   #             end_index = start_index - 1
-
-   #     return chunks[::-1]
-
-    def split_code(self,
-                   code: str,
-                   seps: List[str],
-                   source, str,
-                   offset: int=0) -> List[MinimalSource]:
-     
-        if  len(code) <= self.chunk_size: # the file is already smaller than the chunk size
+        if len(code) <= self.chunk_size: # the file is already smaller than the chunk size
             return [MinimalSource(page_content=code,
                                   file_path=source,
                                   first_character_index=offset,
-                                  last_character_index=offset + len(code)-1)]        
-        
+                                  last_character_index=offset + len(code)-1)]
+
         chunks: List[MinimalSource] = []
 
-        if not seps:
-            for i in range(0, len(code), self.chunk_size):
+        if not sep: # there is no separator left
+            for i in range(0, len(code)+1, self.chunk_size):
                 chunk = code[i:i + self.chunk_size]
                 chunks.append(MinimalSource(page_content=chunk,
                                             file_path=source,
-                                            first_character_index=i + offset,
-                                            last_character_index=i + len(chunk)  - 1 + offset))
+                                            first_character_index=offset + i,
+                                            last_character_index=offset + (i + self.chunk_size))) 
                 if i + self.chunk_size >= len(code):
                     break
 
             return chunks
-        
-        start_char = 0
-        end_char = len(code) - 1
-        while start_char <= len(code):
 
-            print(f"{start_char}, {end_char}")
-            pos = code.find(seps[0])
-            end_char = pos - 1 if pos != -1 else end_char
-            chunk = code[start_char:end_char + 1]
-            print(f"chunk: {chunk}")
+        end_index = len(code) - 1
 
-            if len(chunk) <= self.chunk_size:
-                chunks.append(MinimalSource(page_content=chunk,
-                                            file_path=source,
-                                            first_character_index=offset + start_char,
-                                            last_character_index=offset + end_char))
-                start_char = end_char + 1
+        while end_index >= 0: # normal case
+
+            pos = code[:end_index+1].rfind(sep[0])
+            start_index = pos if pos != -1 else 0
+            chunk = code[start_index:end_index+1]
+
+            if len(chunk) > self.chunk_size:
+ 
+                chunks += self.code_splitter(chunk, sep[1:], source, start_index + offset)
+                end_index = start_index - 1
 
             else:
-                chunks += self.split_code(chunk, seps[1:], source, start_char + offset)
-                start_char = end_char + 1
-        
+                chunks.append(MinimalSource(page_content=chunk,
+                                            file_path=source,
+                                            first_character_index=start_index + offset,
+                                            last_character_index=end_index + offset))
+
+                end_index = start_index - 1
+
         return chunks[::-1]
-                
+
     def merge_chunks(self, chunks: List[MinimalSource], source: str) -> List[MinimalSource]:
 
         first_char = 0

@@ -105,8 +105,7 @@ class PythonSplitter():
                                                                   self.separators,
                                                                   code.metadata["source"]),
                                                code.metadata["source"])) 
-        for i in container:
-            print(i.last_character_index - i.first_character_index)
+
         return container
 
     def code_splitter(self,

@@ -35,11 +35,7 @@ class Engine():
 
     def get_minimal_search_results(self, tokenized_query, query, top_k: int) -> MinimalSearchResults:
 
-        results: List[MinimalSource] = self.bm25.get_scores(self.bm25.tokenizer(query.question), top_k, 1.9, 0.0)
-        #bm25 = BM25Okapi(self.tokenized_corpus)
-        #scores = bm25.get_scores(tokenized_query)
-        #results = np.argpartition(scores, -top_k)[-top_k:]
-        #results = [self.minimalsource[i] for i in sorted(results, reverse=True)]
+        results: List[MinimalSource] = self.bm25.get_scores(self.bm25.tokenizer(query.question), top_k, 2.0, 1.0)
         return MinimalSearchResults(question_id=query.question_id,
                                     question=query.question,
                                     retrieved_sources=results)

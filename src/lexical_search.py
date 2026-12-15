@@ -16,7 +16,7 @@ class BM25:
     def get_scores(self, query: List[str], top_k=5, k=1.2, b=0.75) -> List[float]:
         
         scores: List[Tuple[float, int]] = [] 
-        N: int = len(self.index)
+        N: int = len(self.docs)
         try:
             avgdl = sum(len(doc) for doc in self.docs) / len(self.docs)
         except ZeroDivisionError:
@@ -71,7 +71,7 @@ class BM25:
         return ((f*(k+1)) / (f + k *(1-b+b*(len(self.docs[doc_id]) / avgdl))))
 
     def idf(self, term: str, N) -> float:
-        n: int = len(self.index[term]) if self.index.get(term) else 0
+        n: int = len(self.index[term]) if self.index.get(term) else 0 # number of documents containing the term
         return (math.log((N - n + 0.5) / (n + 0.5)))
 
 

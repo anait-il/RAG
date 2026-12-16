@@ -139,7 +139,12 @@ class PythonSplitter():
         start = 0
         end = 0
         cs = self.chunk_size
+
         for split in splits:
+
+            if not split.strip():
+                continue
+
             split = sep[0] + split if chunks else split
             
             if len(split) <= cs:
@@ -155,6 +160,7 @@ class PythonSplitter():
     def merge_chunks(self, chunks: List[MinimalSource], source: str) -> List[MinimalSource]:
         
         start = chunks[0].first_character_index
+        end_char = chunks[0].last_character_index
         buffer = ""
         merged_chunks = []
 

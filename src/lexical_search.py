@@ -14,10 +14,10 @@ class BM25:
 
     def get_scores(self, query: List[str], top_k=5, k=1.2, b=0.75) -> List[float]:
         
-        scores: List[float] = [] 
-        N: int = len(self.index)
+        scores: List[Tuple[float, int]] = [] 
+        N: int = len(self.docs) # number of terms
         try:
-            avgdl = sum(len(doc) for doc in self.docs) / len(self.docs)
+            avgdl = sum(len(doc) for doc in self.docs) / len(self.docs) # average of document length
         except ZeroDivisionError:
             print(f"Error: The corpus is empty")
             exit(1)
@@ -64,6 +64,6 @@ class BM25:
         return ((f*(k+1)) / (f + k *(1-b+b*(len(self.docs[doc_id])) / avgdl)))
 
     def idf(self, term: str, N) -> float:
-        n: int = len(self.index[term]) if self.index.get(term) else 0
+        n: int = len(self.index[term]) if self.index.get(term) else 0 # number of docs contains the term 
         return (math.log((N - n + 0.5) / (n + 0.5)))
 

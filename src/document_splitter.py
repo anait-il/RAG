@@ -81,8 +81,7 @@ class RecursiveTextSplitter():
 #                                                   first_character_index=first_char,
 #                                                   last_character_index=end_char))
 #                start = i 
-#        
-        return merged_chunks                
+#                
 
 
 class PythonSplitter():
@@ -96,9 +95,14 @@ class PythonSplitter():
 
         for code in documents:
 
-            container.extend(self.code_splitter(code.page_content, self.separators, code.metadata["source"]))
+            container.extend(self.merge_chunks(self.code_splitter(code.page_content,
+                                                                  self.separators,
+                                                                  code.metadata["source"])[::-1],
+                                               code.metadata["source"]))
+        for i in container:
+            print(len(i.page_content) - 1  == i.last_character_index - i.first_character_index)
 
-        return container[::-1]
+        return container
     
     def code_splitter(self,
                         code: str,
@@ -115,14 +119,25 @@ class PythonSplitter():
         if not chunks:
             end_index = len(code) - 1
 
-        while end_index > 0:
-            start_index = code[:end_index].rfind(sep[0])
-            if start_index == -1:
-                start_index = 0
+        if not sep: # there is no separator left
+            for i in range(0, len(code)+1, self.chunk_size):
+                chunk = code[i:i + self.chunk_size]
+                chunks.append(MinimalSource(page_content=chunk,
+                                            file_path=source,
+                                            first_character_index=offset + i,
+                                            last_character_index=offset + (i + len(chunk) - 1))) 
+                if i + self.chunk_size >= len(code):
+                    break
 
-            chunk = code[start_index: end_index]
-            if not chunk:
-                break
+            return chunks[::-1]
+
+        end_index = len(code) - 1
+
+        while end_index >= 0: # normal case
+
+            pos = code.rfind(sep[0], 0, end_index)
+            start_index = pos if pos != -1 else 0
+            chunk = code[start_index:end_index+1] 
 
             if len(chunk) > self.chunk_size:
                 if len(sep) == 1:
@@ -145,3 +160,43 @@ class PythonSplitter():
             end_index = start_index - 1
 
         return chunks
+
+    def merge_chunks(self, chunks: List[MinimalSource], source: str) -> List[MinimalSource]:
+        
+        first_char = chunks[0].first_character_index
+        end_char = chunks[0].last_character_index
+        new_chunk = ""
+        merged_chunks = []
+
+        for chunk in chunks:
+            if len(chunk.page_content) >= self.chunk_size:
+                if new_chunk:
+                    merged_chunks.append(MinimalSource(page_content=new_chunk,
+                                                       file_path=source,
+                                                       first_character_index=first_char,
+                                                       last_character_index=end_char))
+                    new_chunk = ""
+                merged_chunks.append(chunk) 
+                
+            elif len(new_chunk) + len(chunk.page_content) <= self.chunk_size:
+                if not new_chunk:
+                    first_char = chunk.first_character_index
+                new_chunk += chunk.page_content
+                end_char = chunk.last_character_index
+
+            else:
+                merged_chunks.append(MinimalSource(page_content=new_chunk,
+                                                   file_path=source,
+                                                   first_character_index=first_char,
+                                                   last_character_index=end_char))
+                new_chunk = chunk.page_content
+                first_char = chunk.first_character_index
+                end_char = chunk.last_character_index
+
+        if new_chunk:
+            merged_chunks.append(MinimalSource(page_content=new_chunk,
+                                               file_path=source,
+                                               first_character_index=first_char,
+                                               last_character_index=end_char))
+
+        return merged_chunks

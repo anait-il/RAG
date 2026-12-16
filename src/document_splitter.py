@@ -86,7 +86,7 @@ class RecursiveTextSplitter():
 #                                                   last_character_index=end_char))
 #                start = i 
 #        
-        return merged_chunks                
+#        return merged_chunks                
 
 
 class PythonSplitter():
